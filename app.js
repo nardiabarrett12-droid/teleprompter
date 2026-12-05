@@ -52,7 +52,11 @@ function wordCount(t) { return (t.match(/\S+/g) || []).length; }
 function renderList() {
   const ul = $('#list'); ul.innerHTML = '';
   $('#empty').hidden = scripts.length > 0;
-  [...scripts].sort((a, b) => b.updated - a.updated).forEach(sc => {
+  // Own scripts: newest first. Synced scripts: by file name (so 01, 02, 03… stay in filming order), listed after.
+  const byTitle = (a, b) => a.id.localeCompare(b.id, undefined, { numeric: true });
+  const sorted = [...scripts.filter(s => !s.synced).sort((a, b) => b.updated - a.updated),
+                  ...scripts.filter(s => s.synced).sort(byTitle)];
+  sorted.forEach(sc => {
     const li = document.createElement('li');
     const open = document.createElement('button'); open.className = 'open';
     const mins = Math.max(1, Math.round(wordCount(sc.text) / 150));
