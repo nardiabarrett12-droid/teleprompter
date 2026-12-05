@@ -23,6 +23,8 @@
   <ul id="list"></ul>
   <p id="empty" class="muted" hidden>No scripts yet. Tap “New script”, paste your script, save, and you’re reading.</p>
   <footer class="lib-foot">
+    <button id="btnSync" class="primary">⟳ Sync</button>
+    <button id="btnSyncSet">Sync settings</button>
     <button id="btnExport">Export backup</button>
     <button id="btnImport">Import backup</button>
     <button id="btnLearnLib">Remote setup</button>
@@ -81,6 +83,21 @@
   <div class="row spread">
     <button id="learnReset">Reset to defaults</button>
     <button id="learnClose" class="primary">Done</button>
+  </div>
+</dialog>
+
+<dialog id="sync">
+  <h2>Sync scripts</h2>
+  <p class="muted">Pulls every <code>.txt</code> / <code>.md</code> file from your private GitHub scripts repo. Synced scripts are overwritten each sync, so edit them in the repo, not here.</p>
+  <label class="field">Repo (owner/name)<input id="syncRepo" type="text" autocomplete="off" spellcheck="false"></label>
+  <label class="field">Access token (read-only)<input id="syncToken" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></label>
+  <p id="syncStatus" class="muted" role="status"></p>
+  <div class="row spread">
+    <button id="syncForget" class="danger">Remove token</button>
+    <div class="row">
+      <button id="syncClose">Close</button>
+      <button id="syncSave" class="primary">Save &amp; sync</button>
+    </div>
   </div>
 </dialog>
 

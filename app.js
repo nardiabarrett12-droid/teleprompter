@@ -58,7 +58,7 @@ function renderList() {
     const mins = Math.max(1, Math.round(wordCount(sc.text) / 150));
     open.innerHTML = '<b></b><span></span>';
     open.firstChild.textContent = sc.title || 'Untitled';
-    open.lastChild.textContent = `${wordCount(sc.text)} words · ~${mins} min`;
+    open.lastChild.textContent = `${sc.synced ? '☁ ' : ''}${wordCount(sc.text)} words · ~${mins} min`;
     open.onclick = () => openPrompter(sc.id);
     const edit = document.createElement('button'); edit.textContent = 'Edit'; edit.onclick = () => openEditor(sc.id);
     const dup = document.createElement('button'); dup.textContent = 'Copy';
@@ -339,6 +339,56 @@ try {
     navigator.mediaSession.setActionHandler('pause', () => view === 'prompter' && (playing || counting) && toggle());
   }
 } catch { /* unsupported */ }
+
+/* ---------- private sync (GitHub) ---------- */
+const syncDlg = $('#sync');
+const getCfg = () => Object.assign({ repo: 'nardiabarrett12-droid/teleprompter-scripts', token: '' }, store.get('tp.sync', {}));
+function syncMsg(text, err) { const s = $('#syncStatus'); s.textContent = text; s.classList.toggle('err', !!err); }
+function openSync() {
+  const c = getCfg();
+  $('#syncRepo').value = c.repo; $('#syncToken').value = '';
+  $('#syncToken').placeholder = c.token ? 'Token saved (hidden). Paste a new one to replace.' : 'github_pat_…';
+  syncMsg(''); syncDlg.showModal();
+}
+async function runSync() {
+  const cfg = getCfg();
+  if (!cfg.token) { openSync(); return false; }
+  const h = { Authorization: 'Bearer ' + cfg.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+  syncMsg('Syncing…');
+  try {
+    const res = await fetch(`https://api.github.com/repos/${cfg.repo}/contents/`, { headers: h, cache: 'no-store' });
+    if (res.status === 401) throw new Error('GitHub rejected the token. It may be wrong or expired.');
+    if (res.status === 403 || res.status === 404) throw new Error('Repo not found, or the token has no access to it.');
+    if (!res.ok) throw new Error('GitHub error ' + res.status);
+    const files = (await res.json()).filter(f => f.type === 'file' && /\.(txt|md)$/i.test(f.name) && !/^readme\.md$/i.test(f.name));
+    let added = 0, updated = 0;
+    for (const f of files) {
+      const r = await fetch(f.url, { headers: { ...h, Accept: 'application/vnd.github.raw+json' }, cache: 'no-store' });
+      if (!r.ok) throw new Error(`Couldn't read ${f.name} (${r.status})`);
+      const text = await r.text(), id = 'gh:' + f.name;
+      const title = f.name.replace(/\.(txt|md)$/i, '').replace(/_+/g, ' ');
+      const ex = scripts.find(s => s.id === id);
+      if (!ex) { scripts.push({ id, title, text, updated: Date.now(), synced: true }); added++; }
+      else if (ex.text !== text) { Object.assign(ex, { title, text, updated: Date.now() }); updated++; }
+    }
+    saveScripts(); if (view === 'library') renderList();
+    const m = `Synced ${files.length} file${files.length === 1 ? '' : 's'}: ${added} new, ${updated} updated.`;
+    syncMsg(m); toast(m); return true;
+  } catch (e) {
+    const m = e instanceof TypeError ? "Couldn't reach GitHub. Check you're online." : e.message;
+    syncMsg(m, true); if (!syncDlg.open) alert(m); return false;
+  }
+}
+$('#btnSync').onclick = runSync;
+$('#btnSyncSet').onclick = openSync;
+$('#syncClose').onclick = () => syncDlg.close();
+$('#syncSave').onclick = async () => {
+  const c = getCfg(), repo = $('#syncRepo').value.trim(), tok = $('#syncToken').value.trim();
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { syncMsg('Repo should look like owner/name.', true); return; }
+  store.set('tp.sync', { repo, token: tok || c.token });
+  $('#syncToken').value = ''; await runSync();
+};
+$('#syncForget').onclick = () => { store.set('tp.sync', { repo: getCfg().repo, token: '' }); $('#syncToken').placeholder = 'github_pat_…'; syncMsg('Token removed from this device.'); };
 
 /* ---------- boot ---------- */
 buildSettings(); applyStyle(); show('library');
