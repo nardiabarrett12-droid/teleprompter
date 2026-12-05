@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Prompter</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- LIBRARY -->
+<main id="library" class="view">
+  <header class="lib-head">
+    <h1>Prompter</h1>
+    <div class="row">
+      <button id="btnNew" class="primary big">+ New script</button>
+    </div>
+  </header>
+  <ul id="list"></ul>
+  <p id="empty" class="muted" hidden>No scripts yet. Tap “New script”, paste your script, save, and you’re reading.</p>
+  <footer class="lib-foot">
+    <button id="btnExport">Export backup</button>
+    <button id="btnImport">Import backup</button>
+    <button id="btnLearnLib">Remote setup</button>
+    <input id="fileImport" type="file" accept="application/json,.json" hidden>
+  </footer>
+</main>
+
+<!-- EDITOR -->
+<main id="editor" class="view" hidden>
+  <header class="row spread">
+    <button id="edBack">← Back</button>
+    <div class="row">
+      <button id="edDelete" class="danger">Delete</button>
+      <button id="edSave">Save</button>
+      <button id="edRead" class="primary">Save &amp; read</button>
+    </div>
+  </header>
+  <input id="edTitle" type="text" placeholder="Title (e.g. EP02 – The Pub Test)" autocomplete="off">
+  <textarea id="edText" placeholder="Paste your script here…&#10;&#10;Cues:  ## Section heading  ·  [pause]  ·  *emphasis*  ·  // hidden note"></textarea>
+  <p class="muted small" id="edStats"></p>
+</main>
+
+<!-- PROMPTER -->
+<main id="prompter" class="view" hidden>
+  <div id="stage"><div id="scroller"></div></div>
+  <div id="line"><span>▶</span><span>◀</span></div>
+  <div id="progress"><i></i></div>
+
+  <header class="bar top">
+    <button id="pBack">← Library</button>
+    <span id="pTitle"></span>
+    <div class="row">
+      <button id="pRestart">⟲ Top</button>
+      <button id="pSettings">⚙ Look</button>
+      <button id="pLearn">Remote</button>
+      <button id="pFull">⛶</button>
+    </div>
+  </header>
+
+  <footer class="bar bottom">
+    <button id="pSlower" class="round">−</button>
+    <button id="pPlay" class="primary big">▶ Start</button>
+    <button id="pFaster" class="round">+</button>
+    <span id="pInfo" class="muted"></span>
+  </footer>
+
+  <section id="settings" hidden></section>
+  <div id="count" hidden></div>
+</main>
+
+<dialog id="learn">
+  <h2>Remote setup</h2>
+  <p class="muted">Tap “Set”, then press the button on your remote you want for that action. The last key your remote sent shows below, handy for checking it’s paired.</p>
+  <div id="learnList"></div>
+  <p>Last key received: <b id="lastKey">—</b></p>
+  <div class="row spread">
+    <button id="learnReset">Reset to defaults</button>
+    <button id="learnClose" class="primary">Done</button>
+  </div>
+</dialog>
+
+<div id="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
