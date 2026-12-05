@@ -362,8 +362,13 @@ async function runSync() {
   try {
     const res = await fetch(`https://api.github.com/repos/${cfg.repo}/contents/`, { headers: h, cache: 'no-store' });
     if (res.status === 401) throw new Error('GitHub rejected the token. It may be wrong or expired.');
-    if (res.status === 403 || res.status === 404) throw new Error('Repo not found, or the token has no access to it.');
-    if (!res.ok) throw new Error('GitHub error ' + res.status);
+    if (!res.ok) {
+      let why = ''; try { why = (await res.json()).message || ''; } catch { /* no body */ }
+      if (res.status === 403 || res.status === 404) throw new Error(
+        `GitHub says "${why || 'not found'}" (${res.status}) for ${cfg.repo}. Token saved, but it can't read this repo. ` +
+        'On GitHub check: Resource owner = your account, Repository access = Only select repositories → teleprompter-scripts, Contents = Read-only.');
+      throw new Error(`GitHub error ${res.status}${why ? ': ' + why : ''}`);
+    }
     const files = (await res.json()).filter(f => f.type === 'file' && /\.(txt|md)$/i.test(f.name) && !/^readme\.md$/i.test(f.name));
     let added = 0, updated = 0;
     for (const f of files) {
@@ -387,10 +392,11 @@ $('#btnSync').onclick = runSync;
 $('#btnSyncSet').onclick = openSync;
 $('#syncClose').onclick = () => syncDlg.close();
 $('#syncSave').onclick = async () => {
-  const c = getCfg(), repo = $('#syncRepo').value.trim(), tok = $('#syncToken').value.trim();
+  const c = getCfg(), repo = $('#syncRepo').value.trim(), tok = $('#syncToken').value.replace(/\s+/g, '');
   if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { syncMsg('Repo should look like owner/name.', true); return; }
   store.set('tp.sync', { repo, token: tok || c.token });
-  $('#syncToken').value = ''; await runSync();
+  $('#syncToken').value = ''; $('#syncToken').placeholder = 'Token saved (hidden). Paste a new one to replace.';
+  await runSync();
 };
 $('#syncForget').onclick = () => { store.set('tp.sync', { repo: getCfg().repo, token: '' }); $('#syncToken').placeholder = 'github_pat_…'; syncMsg('Token removed from this device.'); };
 
