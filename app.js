@@ -166,14 +166,29 @@ function layout(keepRatio = true) {
   scroller.style.paddingTop = (vh * S.line / 100) + 'px';
   scroller.style.paddingBottom = (vh * (1 - S.line / 100)) + 'px';
   maxPos = Math.max(0, scroller.offsetHeight - vh);
+  scriptWords = countWords();
   pos = keepRatio ? ratio * maxPos : 0;
   paint();
 }
+// Spoken words = text in paragraphs, minus [cue] chips; headings and // notes aren't read aloud.
+let scriptWords = 0;
+function countWords() {
+  let n = 0;
+  scroller.querySelectorAll('p').forEach(p => {
+    const c = p.cloneNode(true); c.querySelectorAll('.cue').forEach(e => e.remove());
+    n += (c.textContent.match(/\S+/g) || []).length;
+  });
+  return n;
+}
+// Words per minute implied by the current scroll speed: words ÷ (scroll distance ÷ speed).
+const wpm = () => (maxPos > 0 && scriptWords > 0) ? Math.round(S.speed * 60 * scriptWords / maxPos) : 0;
+const wpmText = () => wpm() ? wpm() + ' wpm' : '— wpm';
 function fmt(sec) { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }
 function paint() {
   scroller.style.transform = `translate3d(0,${-pos}px,0)`;
   $('#progress i').style.width = (maxPos ? pos / maxPos * 100 : 0) + '%';
-  $('#pInfo').textContent = `${S.speed} px/s · ${fmt((maxPos - pos) / Math.max(1, S.speed))} left`;
+  $('#pInfo').textContent = `${wpmText()} · ${fmt((maxPos - pos) / Math.max(1, S.speed))} left`;
+  const so = $('#settings output'); if (so) so.textContent = wpmText();
 }
 function openPrompter(id) {
   const sc = scripts.find(s => s.id === id); if (!sc) return;
@@ -215,7 +230,7 @@ function toggle() {
     }, 1000);
   } else setPlaying(true);
 }
-function setSpeed(v) { S.speed = Math.min(400, Math.max(5, Math.round(v))); saveSettings(); paint(); toast('Speed ' + S.speed); }
+function setSpeed(v) { S.speed = Math.min(400, Math.max(5, Math.round(v))); saveSettings(); paint(); toast(`Speed ${S.speed} · ${wpmText()}`); }
 const step = () => Math.max(1, Math.round(S.fontSize * S.lineHeight * 2));
 function sectionPositions() {
   const pad = parseFloat(scroller.style.paddingTop) || 0;
@@ -259,7 +274,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && pl
 
 /* settings panel */
 const CONTROLS = [
-  ['speed', 'Speed (px/s)', 5, 300, 1], ['fontSize', 'Text size', 24, 160, 2],
+  ['speed', 'Speed', 5, 300, 1], ['fontSize', 'Text size', 24, 160, 2],
   ['width', 'Column width %', 40, 100, 1], ['lineHeight', 'Line spacing', 1.1, 2.2, 0.05],
   ['line', 'Reading line %', 10, 70, 1], ['countdown', 'Countdown (s)', 0, 10, 1]
 ];
@@ -269,9 +284,9 @@ function buildSettings() {
     const l = document.createElement('label');
     l.innerHTML = `<span>${label}</span><input type="range" min="${min}" max="${max}" step="${st}"><output></output>`;
     const inp = l.querySelector('input'), out = l.querySelector('output');
-    inp.value = S[key]; out.textContent = S[key];
+    inp.value = S[key]; out.textContent = key === 'speed' ? wpmText() : S[key];
     inp.oninput = () => {
-      S[key] = Number(inp.value); out.textContent = S[key]; saveSettings(); applyStyle();
+      S[key] = Number(inp.value); out.textContent = key === 'speed' ? wpmText() : S[key]; saveSettings(); applyStyle();
       if (['fontSize', 'width', 'lineHeight', 'line'].includes(key)) layout(true); else paint();
     };
     el.append(l);
