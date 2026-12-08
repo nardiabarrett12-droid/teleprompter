@@ -16,12 +16,14 @@ const DEFAULT_SETTINGS = {
 const ACTIONS = {
   toggle: 'Start / stop', faster: 'Faster', slower: 'Slower',
   prevSection: 'Previous section', nextSection: 'Next section',
+  rewind: 'Rewind 10 sec', sectionStart: 'Restart this section',
   restart: 'Back to top', back: 'Back to library'
 };
 const DEFAULT_KEYS = {
   toggle: ['Space', 'Enter', 'MediaPlayPause'],
   faster: ['ArrowUp', 'PageUp'], slower: ['ArrowDown', 'PageDown'],
   prevSection: ['ArrowLeft'], nextSection: ['ArrowRight'],
+  rewind: ['KeyR'], sectionStart: ['KeyS'],
   restart: ['Home'], back: ['Escape', 'Backspace']
 };
 
@@ -222,13 +224,14 @@ function toggle() {
   if (counting) { stopPlay(); return; }
   if (playing) { setPlaying(false); return; }
   if (pos >= maxPos && maxPos > 0) { pos = 0; paint(); }
-  if (S.countdown > 0 && pos < 2) {
+  if (S.countdown > 0 && (pos < 2 || recount)) {
+    recount = false;
     let n = S.countdown; counting = true; $('#count').hidden = false; $('#count').textContent = n;
     countTimer = setInterval(() => {
       n--; if (n > 0) { $('#count').textContent = n; return; }
       clearInterval(countTimer); counting = false; $('#count').hidden = true; setPlaying(true);
     }, 1000);
-  } else setPlaying(true);
+  } else { recount = false; setPlaying(true); }
 }
 function setSpeed(v) { S.speed = Math.min(400, Math.max(5, Math.round(v))); saveSettings(); paint(); toast(`Speed ${S.speed} · ${wpmText()}`); }
 const step = () => Math.max(1, Math.round(S.fontSize * S.lineHeight * 2));
@@ -243,6 +246,18 @@ function jump(dir) {
   pos = target; paint();
   toast(dir > 0 ? 'Next section' : 'Previous section');
 }
+// Rewind / restart-section: pause at the new spot so you can breathe, then Start counts you in again.
+let recount = false;
+function rewindTo(target, msg) {
+  const was = playing || counting; stopPlay();
+  pos = Math.min(maxPos, Math.max(0, target)); recount = true; paint();
+  toast(msg + (was ? ' · paused' : ''));
+}
+function rewind() { rewindTo(pos - Math.max(step(), S.speed * 10), 'Back 10 sec'); }
+function sectionStart() {
+  const ps = sectionPositions(); const t = [...ps].reverse().find(p => p < pos - 5);
+  rewindTo(t ?? 0, 'Start of section');
+}
 function nudge(dir) { pos = Math.min(maxPos, Math.max(0, pos + dir * step())); paint(); }
 
 const actions = {
@@ -250,6 +265,7 @@ const actions = {
   faster: () => playing ? setSpeed(S.speed + 5) : nudge(-1),
   slower: () => playing ? setSpeed(S.speed - 5) : nudge(1),
   prevSection: () => jump(-1), nextSection: () => jump(1),
+  rewind, sectionStart,
   restart: () => { pos = 0; paint(); toast('Top'); },
   back: () => show('library')
 };
@@ -260,6 +276,8 @@ $('#pPlay').onclick = toggle;
 $('#pFaster').onclick = () => setSpeed(S.speed + 5);
 $('#pSlower').onclick = () => setSpeed(S.speed - 5);
 $('#pRestart').onclick = actions.restart;
+$('#pRewind').onclick = rewind;
+$('#pSection').onclick = sectionStart;
 $('#pSettings').onclick = () => { const s = $('#settings'); s.hidden = !s.hidden; };
 $('#pLearn').onclick = () => openLearn();
 $('#btnLearnLib').onclick = () => openLearn();

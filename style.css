@@ -92,7 +92,8 @@ dialog h2{margin-top:0}
   .bar.top .row{flex-wrap:nowrap;gap:.4rem}
   #pTitle{display:none}
   .bar.top #pBack{margin-right:auto}
-  #pInfo{min-width:0;font-size:.85rem}
+  .bar.bottom{flex-wrap:wrap;justify-content:center}
+  #pInfo{order:-1;width:100%;text-align:center;min-width:0;font-size:.85rem;margin:0}
   button.round{width:52px;height:52px;font-size:1.5rem}
   #settings{top:66px;right:8px;width:calc(100vw - 16px)}
   #settings label{grid-template-columns:6em 1fr 4.5em}
