@@ -135,7 +135,7 @@ $('#fileImport').onchange = async e => {
 const esc = s => s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 function inline(s) {
   s = esc(s);
-  s = s.replace(/\[[^\]\n]{1,40}\]/g, m => `<span class="cue">${m.slice(1, -1)}</span>`);
+  s = s.replace(/\[[^\]\n]{1,64}\]/g, m => `<span class="cue">${m.slice(1, -1)}</span>`);
   return s.replace(/\*\*(.+?)\*\*|\*(.+?)\*/g, (m, a, b) => `<strong>${a || b}</strong>`);
 }
 function renderScript(text) {
