@@ -1,4 +1,4 @@
-const CACHE = 'prompter-v4';
+const CACHE = 'prompter-v5';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

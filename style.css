@@ -46,7 +46,7 @@ input[type=text],textarea{width:100%;font:inherit;color:var(--text);background:v
 #scroller p{margin:0 auto}
 #scroller .gap{height:.9em}
 #scroller h2.sec{font-size:.6em;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);
-  margin-top:1.2em;margin-bottom:.4em;font-weight:800}
+  margin-top:4.5em;margin-bottom:.4em;font-weight:800}
 #scroller strong{color:var(--accent);font-weight:800}
 .cue{font-size:.55em;opacity:.55;border:2px solid currentColor;border-radius:.4em;padding:0 .35em;
   vertical-align:.15em;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
