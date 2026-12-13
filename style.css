@@ -103,3 +103,10 @@ dialog h2{margin-top:0}
 #syncStatus.err{color:var(--danger)}
 #toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);background:rgba(0,0,0,.85);
   border:1px solid var(--line);padding:.6em 1.2em;border-radius:999px;z-index:20;font-size:1.3rem;pointer-events:none}
+
+.archtoggle{margin:18px 0 10px;background:none;border:0;color:var(--muted);font-size:1rem;padding:8px 4px;min-height:44px}
+#archList{list-style:none;margin:0;padding:0;display:grid;gap:10px;opacity:.75}
+#archList li{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 10px}
+#archList .open{flex:1;text-align:left;background:none;border:0;padding:6px;min-height:48px}
+#archList .open b{display:block;font-size:1.05rem}
+#archList .open span{color:var(--muted);font-size:.85rem}

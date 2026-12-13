@@ -51,14 +51,17 @@ function toast(msg) {
 
 /* ---------- library ---------- */
 function wordCount(t) { return (t.match(/\S+/g) || []).length; }
+let showArchived = false;
+function setArchived(sc, on) { sc.archived = on; saveScripts(); renderList(); toast(on ? 'Archived: find it under Archived' : 'Restored to your list'); }
 function renderList() {
   const ul = $('#list'); ul.innerHTML = '';
-  $('#empty').hidden = scripts.length > 0;
+  const live = scripts.filter(s => !s.archived), arch = scripts.filter(s => s.archived);
+  $('#empty').hidden = live.length > 0 || arch.length > 0;
   // Own scripts: newest first. Synced scripts: by file name (so 01, 02, 03… stay in filming order), listed after.
   const byTitle = (a, b) => a.id.localeCompare(b.id, undefined, { numeric: true });
-  const sorted = [...scripts.filter(s => !s.synced).sort((a, b) => b.updated - a.updated),
-                  ...scripts.filter(s => s.synced).sort(byTitle)];
-  sorted.forEach(sc => {
+  const order = list => [...list.filter(s => !s.synced).sort((a, b) => b.updated - a.updated),
+                         ...list.filter(s => s.synced).sort(byTitle)];
+  const row = (sc, isArch) => {
     const li = document.createElement('li');
     const open = document.createElement('button'); open.className = 'open';
     const mins = Math.max(1, Math.round(wordCount(sc.text) / 150));
@@ -66,12 +69,26 @@ function renderList() {
     open.firstChild.textContent = sc.title || 'Untitled';
     open.lastChild.textContent = `${sc.synced ? '☁ ' : ''}${wordCount(sc.text)} words · ~${mins} min`;
     open.onclick = () => openPrompter(sc.id);
-    const edit = document.createElement('button'); edit.textContent = 'Edit'; edit.onclick = () => openEditor(sc.id);
-    const dup = document.createElement('button'); dup.textContent = 'Copy';
-    dup.onclick = () => { scripts.push({ ...sc, id: uid(), title: (sc.title || 'Untitled') + ' (copy)', updated: Date.now() }); saveScripts(); renderList(); };
-    li.append(open, edit, dup); ul.append(li);
-  });
+    if (isArch) {
+      const rs = document.createElement('button'); rs.textContent = 'Restore'; rs.onclick = () => setArchived(sc, false);
+      li.append(open, rs);
+    } else {
+      const edit = document.createElement('button'); edit.textContent = 'Edit'; edit.onclick = () => openEditor(sc.id);
+      const dup = document.createElement('button'); dup.textContent = 'Copy';
+      dup.onclick = () => { scripts.push({ ...sc, id: uid(), title: (sc.title || 'Untitled') + ' (copy)', updated: Date.now(), archived: false, synced: false }); saveScripts(); renderList(); };
+      const ar = document.createElement('button'); ar.textContent = 'Archive'; ar.onclick = () => setArchived(sc, true);
+      li.append(open, edit, dup, ar);
+    }
+    return li;
+  };
+  order(live).forEach(sc => ul.append(row(sc, false)));
+  const tg = $('#btnArchived'), au = $('#archList');
+  tg.hidden = arch.length === 0;
+  tg.textContent = `${showArchived ? '▾' : '▸'} Archived (${arch.length})`;
+  au.innerHTML = ''; au.hidden = !showArchived || arch.length === 0;
+  if (!au.hidden) order(arch).forEach(sc => au.append(row(sc, true)));
 }
+$('#btnArchived').onclick = () => { showArchived = !showArchived; renderList(); };
 
 /* ---------- editor ---------- */
 let editingId = null;
@@ -192,8 +209,10 @@ function paint() {
   $('#pInfo').textContent = `${wpmText()} · ${fmt((maxPos - pos) / Math.max(1, S.speed))} left`;
   const so = $('#settings output'); if (so) so.textContent = wpmText();
 }
+let currentId = null;
 function openPrompter(id) {
   const sc = scripts.find(s => s.id === id); if (!sc) return;
+  currentId = id; $('#pDone').hidden = !!sc.archived;
   curId = id; $('#pTitle').textContent = sc.title;
   scroller.innerHTML = renderScript(sc.text);
   show('prompter'); applyStyle(); pos = 0; maxPos = 0; layout(false);
@@ -272,6 +291,10 @@ const actions = {
 
 /* buttons */
 $('#pBack').onclick = () => show('library');
+$('#pDone').onclick = () => {
+  const sc = scripts.find(x => x.id === currentId); if (!sc) return;
+  sc.archived = true; saveScripts(); show('library'); toast('Filmed: moved to Archived');
+};
 $('#pPlay').onclick = toggle;
 $('#pFaster').onclick = () => setSpeed(S.speed + 5);
 $('#pSlower').onclick = () => setSpeed(S.speed - 5);
@@ -413,8 +436,11 @@ async function runSync() {
       if (!ex) { scripts.push({ id, title, text, updated: Date.now(), synced: true }); added++; }
       else if (ex.text !== text) { Object.assign(ex, { title, text, updated: Date.now() }); updated++; }
     }
+    const present = new Set(files.map(f => 'gh:' + f.name));
+    let retired = 0;
+    for (const sc of scripts) if (sc.synced && !sc.archived && !present.has(sc.id)) { sc.archived = true; retired++; }
     saveScripts(); if (view === 'library') renderList();
-    const m = `Synced ${files.length} file${files.length === 1 ? '' : 's'}: ${added} new, ${updated} updated.`;
+    const m = `Synced ${files.length} file${files.length === 1 ? '' : 's'}: ${added} new, ${updated} updated${retired ? `, ${retired} archived` : ''}.`;
     syncMsg(m); toast(m); return true;
   } catch (e) {
     const m = e instanceof TypeError ? "Couldn't reach GitHub. Check you're online." : e.message;

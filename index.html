@@ -21,6 +21,8 @@
     </div>
   </header>
   <ul id="list"></ul>
+  <button id="btnArchived" class="archtoggle" hidden></button>
+  <ul id="archList" hidden></ul>
   <p id="empty" class="muted" hidden>No scripts yet. Tap “New script”, paste your script, save, and you’re reading.</p>
   <footer class="lib-foot">
     <button id="btnSync" class="primary">⟳ Sync</button>
@@ -57,6 +59,7 @@
     <button id="pBack">← Library</button>
     <span id="pTitle"></span>
     <div class="row">
+      <button id="pDone" title="Filmed it? Move this script to Archived">✓ Filmed</button>
       <button id="pRestart">⟲ Top</button>
       <button id="pSettings">⚙ Look</button>
       <button id="pLearn">Remote</button>
